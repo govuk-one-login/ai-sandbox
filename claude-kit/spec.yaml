@@ -1,0 +1,158 @@
+# syntax=docker/sandbox-kit:3
+# Claude Code for One Login, through the DI AI gateway (LiteLLM in front of Claude on Bedrock,
+# EU only).
+#
+# A mixin for Docker's built-in `claude` agent:
+#   sbx run claude . --kit ghcr.io/govuk-one-login/ai-sandbox/claude-kit:latest
+#
+# No AWS credentials or SSO login inside the sandbox. Your personal gateway key stays on the
+# host (`sbx secret set litellm`). The sbx proxy adds it to requests to the gateway, and the
+# sandbox only ever sees a placeholder.
+#
+# Content (shared config and the optional personal overlay) comes from spec.dockerfile.
+schemaVersion: "3"
+kind: mixin
+displayName: Claude Code for One Login
+description: >-
+  Points Docker's built-in Claude Code agent at the DI AI gateway (LiteLLM, Claude on Bedrock
+  in the EU) with a per-developer key injected by the sbx proxy, and adds the One Login team
+  conventions and shared agent skills.
+
+args:
+  gatewayHost:
+    default: "dd9q1qh5bfkpx.cloudfront.net"
+    pattern: '^[a-z0-9.-]+$'
+    description: Gateway hostname, used for the network allow-list and key injection
+  gatewayUrl:
+    default: "https://dd9q1qh5bfkpx.cloudfront.net"
+    pattern: '^https://[a-z0-9.-]+$'
+    description: Gateway base URL for Claude Code (must match gatewayHost)
+    env: ANTHROPIC_BASE_URL
+  opusModel:
+    default: "claude-opus-5-5"
+    pattern: '^[a-z0-9.-]+$'
+    description: Gateway alias Claude Code uses for "opus"
+    env: ANTHROPIC_DEFAULT_OPUS_MODEL
+  sonnetModel:
+    default: "claude-sonnet-5-5"
+    pattern: '^[a-z0-9.-]+$'
+    description: Gateway alias Claude Code uses for "sonnet"
+    env: ANTHROPIC_DEFAULT_SONNET_MODEL
+  haikuModel:
+    default: "claude-haiku-5-5"
+    pattern: '^[a-z0-9.-]+$'
+    description: Gateway alias Claude Code uses for "haiku" and background tasks
+    env: ANTHROPIC_DEFAULT_HAIKU_MODEL
+  disableNonessentialTraffic:
+    default: "1"
+    enum: ["0", "1"]
+    description: Stop Claude Code calling Anthropic-hosted services (telemetry, updates) directly
+    env: CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC
+  disableTelemetry:
+    default: "1"
+    enum: ["0", "1"]
+    description: Turn off Claude Code telemetry
+    env: DISABLE_TELEMETRY
+
+# Orders this mixin after the agent that provides `claude` (the built-in claude agent), so its
+# install hooks run after the agent's own. `integrates` rather than `requires`: it orders the
+# composition without failing it if the provider's name ever differs.
+integrates: ["claude"]
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      # Open only while the install hooks below run, and closed before Claude Code starts, so
+      # the running agent can still reach only the gateway.
+      install:
+        allow:
+          # Agent Manager CLI (npx)
+          - "registry.npmjs.org:443"
+          # Agent Manager downloads the agent-skills discovery document (archive and Contents
+          # API) and clones the skill source repositories. See shared/ai-skills.yml.
+          - "github.com:443"
+          - "api.github.com:443"
+          - "codeload.github.com:443"
+          - "raw.githubusercontent.com:443"
+      runtime:
+        allow:
+          - "${{ kit.args.gatewayHost }}:443"
+
+  - type: com.docker.sandbox/credential@1
+    name: DI AI gateway key
+    description: Your personal LiteLLM virtual key (sbx secret set litellm)
+    config:
+      service: litellm
+      phase: runtime
+      apiKey:
+        # Claude Code sends ANTHROPIC_AUTH_TOKEN as "Authorization: Bearer". Inside the sandbox
+        # it holds a placeholder. The proxy writes the real key on the way out.
+        name: ANTHROPIC_AUTH_TOKEN
+        proxyManaged: true
+        inject:
+          - domain: "${{ kit.args.gatewayHost }}"
+            header: Authorization
+            format: "Bearer %s"
+
+  # Install hooks run once, when the sandbox is created, before Claude Code first starts. They
+  # run in the order listed, after the built-in claude agent's own install hooks (see
+  # `integrates` above).
+  # To pick up changed skills or config, recreate the sandbox.
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        # The runtime may create ~/.claude (as the agent-skills mount parent) owned by root.
+        # Re-own it so the agent-user hooks below can write skills and config into it.
+        - command: >-
+            mkdir -p /home/agent/.claude/skills &&
+            chown agent:agent /home/agent/.claude /home/agent/.claude/skills
+          user: "0"
+          description: Ensure ~/.claude and ~/.claude/skills are agent-owned
+
+        # The image may set NPM_CONFIG_PREFIX to a dir whose lib/ is missing. Create it so npx
+        # can unpack the Agent Manager CLI. The CLI version is pinned: bump it deliberately
+        # after checking the release. A failure only warns, so a GitHub or npm outage doesn't
+        # stop you creating a sandbox.
+        - command: >-
+            export HOME=/home/agent;
+            prefix="${NPM_CONFIG_PREFIX:-/usr/local/share/npm-global}";
+            mkdir -p "$prefix/lib" "$prefix/bin";
+            npx -y @ai-agent-manager/cli@1.23.1 govuk-one-login/agent-skills
+            --config /opt/claude-kit/shared/ai-skills.yml
+            || echo "claude-kit: shared agent skills were not installed (see sbx policy log)" >&2
+          user: agent
+          env: [NPM_CONFIG_PREFIX]
+          description: Install shared agent skills from govuk-one-login/agent-skills
+
+        # Personal config (gitignored, local builds only) goes on top of the shared skills.
+        - command: >-
+            if [ -d /opt/claude-kit/personal/.claude ]; then
+            cp -r /opt/claude-kit/personal/.claude/. /home/agent/.claude/;
+            fi
+          user: agent
+          description: Overlay personal Claude Code config on top of shared
+
+  # Team conventions, added to ~/.claude/CLAUDE.md. The built-in claude agent declares both
+  # agent-context versions as optional and the runtime selects one, so this mixin does the
+  # same (a selected @1 and @2 can't compose). @2 is delivered inline so the conventions are
+  # always in context rather than read on demand.
+  - type: com.docker.sandbox/agent-context@1
+    optional: true
+    config:
+      content: &team-conventions |
+        # One Login team conventions
+
+        - You're working on GOV.UK One Login (Digital Identity) services.
+        - Keep changes small and reviewable: one logical change per commit.
+        - Write commit messages in the imperative mood and reference the work item where
+          there is one.
+        - Prefer editing existing code over adding new abstractions.
+        - When you're unsure about a team convention, ask rather than guess.
+        - Run the project's own test commands before calling work done, and name the specific
+          check that verifies the change, not "ran the tests".
+
+  - type: com.docker.sandbox/agent-context@2
+    optional: true
+    config:
+      delivery: inline
+      content: *team-conventions

@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "**/spec.yaml"
+      - "**/spec.dockerfile"
       - "**/.kit_version"
       - "**/files/**"
       - "**/CHANGELOG.md"

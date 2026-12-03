@@ -8,7 +8,7 @@ Each kit is a self-contained [Docker SBX kit](https://docs.docker.com/ai/sandbox
 
 | Kit | Description | Latest |
 |-----|-------------|--------|
-| [claude-gateway-kit](./claude-gateway-kit/) | Claude Code through the DI AI gateway (LiteLLM, Bedrock EU). A v3 mixin for the built-in `claude` agent. | `ghcr.io/govuk-one-login/ai-sandbox/claude-gateway-kit:latest` |
+| [claude-kit](./claude-kit/) | Claude Code through the DI AI gateway (LiteLLM, Bedrock EU), with One Login conventions and shared skills. A v3 mixin for the built-in `claude` agent. | `ghcr.io/govuk-one-login/ai-sandbox/claude-kit:latest` |
 | [junie-kit](./junie-kit/) | JetBrains Junie sandbox for One Login developers | `ghcr.io/govuk-one-login/ai-sandbox/junie-kit:latest` |
 | [kiro-kit](./kiro-kit/) | Kiro sandbox for One Login developers | `ghcr.io/govuk-one-login/ai-sandbox/kiro-kit:latest` |
 | [opencode-kit](./opencode-kit/) | opencode sandbox (OpenAI-compatible endpoint) for One Login developers | `ghcr.io/govuk-one-login/ai-sandbox/opencode-kit:latest` |
@@ -31,6 +31,24 @@ sbx
 ```
 
 [Sbx reference](https://docs.docker.com/reference/cli/sbx/)
+
+## Shared agent skills
+
+Skills (such as `incremental-commits`) don't live in this repo. Their canonical home is
+[govuk-one-login/agent-skills](https://github.com/govuk-one-login/agent-skills). Kits install
+the skills they need into the sandbox with
+[Agent Manager](https://github.com/ai-agent-manager/agent-manager), as listed in each kit's
+`files/home/<kit>/shared/ai-skills.yml`. See [docs/skills.md](./docs/skills.md).
+
+To install shared skills into a coding assistant on the host (for example Kiro or Claude Code
+running on your Mac against this repo):
+
+```bash
+npx -y @ai-agent-manager/cli@1.23.1 govuk-one-login/agent-skills
+```
+
+The interactive menu lists the available skills and asks where to install them. Skills
+installed into this repo (`.kiro/`, `.claude/skills/`) are gitignored.
 
 ## Repository structure
 

@@ -3,24 +3,45 @@
 Skills are structured markdown files that give AI agents domain-specific knowledge and repeatable workflows for bounded tasks.
 Unlike steering (which sets tone and constraints) or agents (which define tools and personality), a skill is a portable, self-contained "how to do X" that any compatible agent can pick up.
 
-Skills in this repo use the `SKILL.md` format supported by Kiro and ship with the kit.
-They get copied into `~/.kiro/skills/` by the sandbox startup command.
+Skills use the `SKILL.md` format supported by Kiro, Claude Code and opencode.
+
+The canonical home for shared skills is the
+[govuk-one-login/agent-skills](https://github.com/govuk-one-login/agent-skills)
+repository. Kits don't commit copies of skills. Each kit lists the skills it needs and
+installs them into the sandbox with
+[Agent Manager](https://github.com/ai-agent-manager/agent-manager), which pulls each
+skill from the source repositories declared in the agent-skills discovery document.
+That keeps one copy of each skill, shared across every kit and agent.
 
 ## Where skills live
 
 ```
-kiro-kit/files/home/kiro-kit/
-├── shared/.kiro/skills/       ← Ships with the kit (everyone gets these)
-│   └── {skill name}/
-│       └── SKILL.md
-└── personal/.kiro/skills/     ← User overrides (gitignored, not shared)
+govuk-one-login/agent-skills/              ← Canonical home (marketplace layout)
+└── skills/
+    └── {skill name}/
+        └── SKILL.md
+
+<kit>/files/home/<kit>/shared/ai-skills.yml ← Skills the kit installs, by name
+<kit>/files/home/<kit>/personal/            ← Personal overrides (gitignored)
 ```
 
-Shared skills are team defaults.
-Personal skills let individuals override or extend without affecting the kit for others.
+Shared skills are team defaults, referenced by name from each kit. To change a kit's
+skills, edit the `skills:` list in its `ai-skills.yml`. To add a new skill, contribute it
+to one of the agent-skills source repositories, then add its name to `ai-skills.yml`.
 
-> **opencode-kit** doesn't commit skill copies.
-> It installs them at sandbox startup with [Agent Manager](https://github.com/ai-agent-manager/agent-manager) from [govuk-one-login/agent-skills](https://github.com/govuk-one-login/agent-skills), as listed in `opencode-kit/files/home/opencode-kit/shared/ai-skills.yml`.
+Personal skills still override shared ones. Kits copy a gitignored `personal/` directory
+over the shared config after installing skills, so you can add or replace skills without
+affecting the kit for anyone else.
+
+| Kit | Installs skills | Into |
+|-----|-----------------|------|
+| [claude-kit](../claude-kit/) | Once, when the sandbox is created | `~/.claude/skills/` |
+| [kiro-kit](../kiro-kit/) | Every time the sandbox starts | `~/.kiro/skills/` |
+| [opencode-kit](../opencode-kit/) | Every time the sandbox starts | `~/.agents/skills/` |
+
+If skills are missing in a sandbox, check `sbx policy log` for blocked hosts. Agent Manager
+needs `registry.npmjs.org`, `github.com`, `api.github.com`, `codeload.github.com` and
+`raw.githubusercontent.com`.
 
 ## Anatomy of a skill
 
