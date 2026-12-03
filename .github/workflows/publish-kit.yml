@@ -99,7 +99,13 @@ jobs:
 
       - name: Validate kit
         if: steps.schema.outputs.v3 != 'true'
-        run: sbx kit validate --offline ${{ matrix.kit }}
+        run: |
+          args_file=".github/kit-args/${{ matrix.kit }}.args"
+          if [ -f "$args_file" ]; then
+            sbx kit validate --offline ${{ matrix.kit }} --kit-args-file "$args_file"
+          else
+            sbx kit validate --offline ${{ matrix.kit }}
+          fi
 
       - name: Validate kit (v3, via the sandbox-kit BuildKit frontend)
         if: steps.schema.outputs.v3 == 'true'
