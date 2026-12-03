@@ -8,11 +8,6 @@ The gateway is [LiteLLM](https://docs.litellm.ai/) in front of Claude on Amazon 
 inference profiles only. Every developer has their own gateway key, tied to a team, so spend is
 tracked per person and team and access can be switched off in seconds.
 
-> **Status: firebreak proof of concept.** The gateway runs in the DI AI experiment account
-> (`di-mobile-wallet-ai-coding-dev`) and is reachable only from GDS networks (VPN, BYOD VPN,
-> ZScaler). See [govuk-one-login/mobile-ai-coding](https://github.com/govuk-one-login/mobile-ai-coding)
-> `docs/plans/litellm-gateway-firebreak.md`.
-
 ## How it differs from a Bedrock kit
 
 | | Bedrock direct | `claude-kit` |
