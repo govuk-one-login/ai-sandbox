@@ -55,25 +55,13 @@ args:
     env: DISABLE_TELEMETRY
 
 # Orders this mixin after the agent that provides `claude` (the built-in claude agent), so its
-# install hooks run after the agent's own. `integrates` rather than `requires`: it orders the
+# install hook runs after the agent's own. `integrates` rather than `requires`: it orders the
 # composition without failing it if the provider's name ever differs.
 integrates: ["claude"]
 
 capabilities:
   - type: com.docker.sandbox/network-policy@1
     config:
-      # Open only while the install hooks below run, and closed before Claude Code starts, so
-      # the running agent can't reach npm or GitHub.
-      install:
-        allow:
-          # Agent Manager CLI (npx)
-          - "registry.npmjs.org:443"
-          # Agent Manager downloads the agent-skills discovery document (archive and Contents
-          # API) and clones the skill source repositories. See shared/ai-skills.yml.
-          - "github.com:443"
-          - "api.github.com:443"
-          - "codeload.github.com:443"
-          - "raw.githubusercontent.com:443"
       runtime:
         allow:
           - "${{ kit.args.gatewayHost }}:443"
@@ -98,43 +86,35 @@ capabilities:
             header: Authorization
             format: "Bearer %s"
 
-  # Install hooks run once, when the sandbox is created, before Claude Code first starts. They
-  # run in the order listed, after the built-in claude agent's own install hooks (see
-  # `integrates` above).
-  # To pick up changed skills or config, recreate the sandbox.
+  # Shared agent skills, resolved from ai-skills.yml when the kit is built (see spec.dockerfile)
+  # and exposed in ~/.claude/skills. Keep this list in step with ai-skills.yml: the build
+  # fails if a path here has no SKILL.md. Optional, so a skill of the same name in your host's
+  # shared skills store takes precedence instead of failing the create.
+  - type: com.docker.sandbox/agent-skill@1
+    optional: true
+    config:
+      path: /opt/claude-kit/skills/incremental-commits
+  - type: com.docker.sandbox/agent-skill@1
+    optional: true
+    config:
+      path: /opt/claude-kit/skills/typescript-development
+
+  # Runs once, when the sandbox is created, before Claude Code first starts, and after the
+  # built-in claude agent's own install hooks (see `integrates` above). To pick up changed
+  # config, recreate the sandbox.
   - type: com.docker.sandbox/lifecycle@1
     config:
       install:
-        # The runtime may create ~/.claude (as the agent-skills mount parent) owned by root.
-        # Re-own it so the agent-user hooks below can write skills and config into it.
-        - command: >-
-            mkdir -p /home/agent/.claude/skills &&
-            chown agent:agent /home/agent/.claude /home/agent/.claude/skills
-          user: "0"
-          description: Ensure ~/.claude and ~/.claude/skills are agent-owned
-
-        # The image may set NPM_CONFIG_PREFIX to a dir whose lib/ is missing. Create it so npx
-        # can unpack the Agent Manager CLI. The CLI version is pinned: bump it deliberately
-        # after checking the release. A failure only warns, so a GitHub or npm outage doesn't
-        # stop you creating a sandbox.
-        - command: >-
-            export HOME=/home/agent;
-            prefix="${NPM_CONFIG_PREFIX:-/usr/local/share/npm-global}";
-            mkdir -p "$prefix/lib" "$prefix/bin";
-            npx -y @ai-agent-manager/cli@1.23.1 govuk-one-login/agent-skills
-            --config /opt/claude-kit/shared/ai-skills.yml
-            || echo "claude-kit: shared agent skills were not installed (see sbx policy log)" >&2
-          user: agent
-          env: [NPM_CONFIG_PREFIX]
-          description: Install shared agent skills from govuk-one-login/agent-skills
-
-        # Personal config (gitignored, local builds only) goes on top of the shared skills.
+        # Personal config (gitignored, local builds only). skills/ is skipped: sbx mounts the
+        # host's shared skills store read-only over ~/.claude/skills, so personal skills go in
+        # that store instead (see README).
         - command: >-
             if [ -d /opt/claude-kit/personal/.claude ]; then
-            cp -r /opt/claude-kit/personal/.claude/. /home/agent/.claude/;
+            tar -C /opt/claude-kit/personal/.claude --exclude=./skills -cf - . |
+            tar -C /home/agent/.claude -xf -;
             fi
           user: agent
-          description: Overlay personal Claude Code config on top of shared
+          description: Overlay personal Claude Code config
 
   # Team conventions, added to ~/.claude/CLAUDE.md. The built-in claude agent declares both
   # agent-context versions as optional and the runtime selects one, so this mixin does the

@@ -29,18 +29,20 @@ Shared skills are team defaults, referenced by name from each kit. To change a k
 skills, edit the `skills:` list in its `ai-skills.yml`. To add a new skill, contribute it
 to one of the agent-skills source repositories, then add its name to `ai-skills.yml`.
 
-Personal skills still override shared ones. Kits copy a gitignored `personal/` directory
-over the shared config after installing skills, so you can add or replace skills without
-affecting the kit for anyone else.
+Personal skills still override shared ones, so you can add or replace skills without
+affecting the kit for anyone else. kiro-kit and opencode-kit copy a gitignored `personal/`
+directory over the shared config after installing skills. In claude-kit, `~/.claude/skills` is
+read-only, so personal skills go in your host's sbx shared skills store instead (see the
+[claude-kit README](../claude-kit/README.md#personal-skills)).
 
 | Kit | Installs skills | Into |
 |-----|-----------------|------|
-| [claude-kit](../claude-kit/) | Once, when the sandbox is created | `~/.claude/skills/` |
+| [claude-kit](../claude-kit/) | When the kit is built (bundled into the image) | `~/.claude/skills/` |
 | [kiro-kit](../kiro-kit/) | Every time the sandbox starts | `~/.kiro/skills/` |
 | [opencode-kit](../opencode-kit/) | Every time the sandbox starts | `~/.agents/skills/` |
 
-If skills are missing in a sandbox, check `sbx policy log` for blocked hosts. Agent Manager
-needs `registry.npmjs.org`, `github.com`, `api.github.com`, `codeload.github.com` and
+If skills are missing in a kiro-kit or opencode-kit sandbox, check `sbx policy log` for blocked
+hosts. Agent Manager needs `registry.npmjs.org`, `github.com`, `api.github.com`, `codeload.github.com` and
 `raw.githubusercontent.com`.
 
 ## Anatomy of a skill
