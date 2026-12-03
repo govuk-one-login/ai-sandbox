@@ -13,7 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (LiteLLM, Claude on Bedrock EU inference profiles)
 - Per-developer gateway key from the host secret `litellm`, injected by the sbx proxy as
   `Authorization: Bearer` on the gateway host only. The sandbox sees a placeholder.
-- Network allow-list limited to the gateway host while Claude Code runs
+- Network allow-list limited to the gateway host and the AWS and Docker docs
+  (`**.docs.aws.amazon.com`, `**.docs.aws.com`, `docs.docker.com`) while Claude Code runs
 - Kit args for the gateway URL and the Opus, Sonnet and Haiku aliases (defaults: the 5.5 models)
 - One Login team conventions added to `~/.claude/CLAUDE.md`
 - Shared agent skills (`incremental-commits`, `typescript-development`) installed at sandbox

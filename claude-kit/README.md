@@ -16,7 +16,7 @@ The gateway is only reachable from GDS networks (VPN, BYOD VPN or ZScaler).
 |---|---|---|
 | Credentials in the sandbox | AWS SSO session (device-code login inside the microVM) | **None.** Only a placeholder. |
 | Where the real credential lives | Inside the sandbox (`~/.aws/sso/cache`) | Host keychain (`sbx secret set litellm`) |
-| Network allow-list while Claude Code runs | Bedrock, SSO, STS, sign-in | The gateway host only |
+| Network allow-list while Claude Code runs | Bedrock, SSO, STS, sign-in | The gateway host, plus AWS and Docker docs |
 | Network allow-list while the sandbox is created | The same | Also npm and GitHub, to install [agent skills](#agent-skills). Closed before Claude Code starts. |
 | Spend and kill switch | AWS Budgets and CloudTrail, per account | Per person and team, in the gateway |
 | Kit type | Full sandbox (own image and entrypoint) | v3 **mixin** on Docker's built-in `claude` agent |
@@ -161,5 +161,5 @@ with `docker buildx build`. v1 and v2 kits keep using `sbx kit validate` and `sb
 | `401` | No `litellm` secret, the credential wasn't approved, or the key is blocked or expired |
 | `422 budget_exceeded` | Your key's or team's budget is used up |
 | `/status` shows claude.ai or OAuth | An `anthropic` credential is bound. Recreate the sandbox without it. |
-| Blocked domain errors | Run `sbx policy log`. While Claude Code runs, only the gateway host is allowed. |
+| Blocked domain errors | Run `sbx policy log`. While Claude Code runs, only the gateway host and the AWS and Docker docs are allowed. |
 | No skills in `~/.claude/skills` | The install hook failed. See [Agent skills](#agent-skills). |

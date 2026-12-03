@@ -63,7 +63,7 @@ capabilities:
   - type: com.docker.sandbox/network-policy@1
     config:
       # Open only while the install hooks below run, and closed before Claude Code starts, so
-      # the running agent can still reach only the gateway.
+      # the running agent can't reach npm or GitHub.
       install:
         allow:
           # Agent Manager CLI (npx)
@@ -77,6 +77,10 @@ capabilities:
       runtime:
         allow:
           - "${{ kit.args.gatewayHost }}:443"
+          # Documentation, so Claude Code can read AWS and Docker docs (same as kiro-kit)
+          - "**.docs.aws.amazon.com:443"
+          - "**.docs.aws.com:443"
+          - "docs.docker.com:443"
 
   - type: com.docker.sandbox/credential@1
     name: DI AI gateway key
