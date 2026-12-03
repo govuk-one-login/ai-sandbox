@@ -8,6 +8,8 @@ The gateway is [LiteLLM](https://docs.litellm.ai/) in front of Claude on Amazon 
 inference profiles only. Every developer has their own gateway key, tied to a team, so spend is
 tracked per person and team and access can be switched off in seconds.
 
+The gateway is only reachable from GDS networks (VPN, BYOD VPN or ZScaler).
+
 ## How it differs from a Bedrock kit
 
 | | Bedrock direct | `claude-kit` |
@@ -21,8 +23,7 @@ tracked per person and team and access can be switched off in seconds.
 
 ## Quick start
 
-1. Get a gateway key from a gateway admin. They run
-   `scripts/gateway-admin create-key <you@digital.cabinet-office.gov.uk> --team <team>`.
+1. Get a gateway key from a gateway admin.
 2. Store it on your host. It never enters a sandbox:
 
    ```bash
@@ -55,9 +56,8 @@ such as `claude-sonnet-5-5`.
 - Inside the sandbox, `env | grep ANTHROPIC_AUTH_TOKEN` shows a placeholder, not your key.
 - `ls ~/.claude/skills` lists the [shared skills](#agent-skills), and `/memory` in Claude Code
   shows the One Login conventions in the user memory (`~/.claude/CLAUDE.md`).
-- Your spend goes up after a prompt. A gateway admin can check with
-  `scripts/gateway-admin spend --user <you>`. You may be able to check yourself with the call
-  below, though this hasn't been tested yet:
+- Your spend goes up after a prompt. A gateway admin can check it for you. You may be able to
+  check yourself with the call below, though this hasn't been tested yet:
 
   ```bash
   curl -s https://<gateway host>/key/info -H "Authorization: Bearer <your key>" | jq '.info | {spend, max_budget, expires}'
