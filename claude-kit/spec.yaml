@@ -1,0 +1,146 @@
+# syntax=docker/sandbox-kit:3
+# Claude Code for One Login, through the DI AI gateway (LiteLLM in front of Claude on Bedrock,
+# EU only).
+#
+# A mixin for Docker's built-in `claude` agent:
+#   sbx run claude . --kit ghcr.io/govuk-one-login/ai-sandbox/claude-kit:latest \
+#     --kit-args-file ~/.config/claude-kit.args
+#
+# No AWS credentials or SSO login inside the sandbox. Your personal gateway key stays on the
+# host (`sbx secret set litellm`). The sbx proxy adds it to requests to the gateway, and the
+# sandbox only ever sees a placeholder.
+#
+# Content (shared config and the optional personal overlay) comes from spec.dockerfile.
+schemaVersion: "3"
+kind: mixin
+displayName: Claude Code for One Login
+description: >-
+  Points Docker's built-in Claude Code agent at the DI AI gateway (LiteLLM, Claude on Bedrock
+  in the EU) with a per-developer key injected by the sbx proxy, and adds the One Login team
+  conventions and shared agent skills.
+
+# The gateway address is supplied at run time, so the published kit doesn't contain it. Ask a
+# gateway admin for it, then pass both args (or keep them in a --kit-args-file):
+#   --kit-arg gatewayHost=<host> --kit-arg gatewayUrl=https://<host>
+args:
+  gatewayHost:
+    required: true
+    pattern: '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'
+    description: Gateway hostname, used for the network allow-list and key injection
+  gatewayUrl:
+    required: true
+    pattern: '^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'
+    description: Gateway base URL for Claude Code (https://<gatewayHost>)
+    env: ANTHROPIC_BASE_URL
+  opusModel:
+    default: "claude-opus-5-5"
+    pattern: '^[a-z0-9.-]+$'
+    description: Gateway alias Claude Code uses for "opus"
+    env: ANTHROPIC_DEFAULT_OPUS_MODEL
+  sonnetModel:
+    default: "claude-sonnet-5-5"
+    pattern: '^[a-z0-9.-]+$'
+    description: Gateway alias Claude Code uses for "sonnet"
+    env: ANTHROPIC_DEFAULT_SONNET_MODEL
+  haikuModel:
+    default: "claude-haiku-5-5"
+    pattern: '^[a-z0-9.-]+$'
+    description: Gateway alias Claude Code uses for "haiku" and background tasks
+    env: ANTHROPIC_DEFAULT_HAIKU_MODEL
+  disableNonessentialTraffic:
+    default: "1"
+    enum: ["0", "1"]
+    description: Stop Claude Code calling Anthropic-hosted services (telemetry, updates) directly
+    env: CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC
+  disableTelemetry:
+    default: "1"
+    enum: ["0", "1"]
+    description: Turn off Claude Code telemetry
+    env: DISABLE_TELEMETRY
+
+# Orders this mixin after the agent that provides `claude` (the built-in claude agent), so its
+# install hook runs after the agent's own. `integrates` rather than `requires`: it orders the
+# composition without failing it if the provider's name ever differs.
+integrates: ["claude"]
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          - "${{ kit.args.gatewayHost }}:443"
+          # Documentation, so Claude Code can read AWS and Docker docs (same as kiro-kit)
+          - "**.docs.aws.amazon.com:443"
+          - "**.docs.aws.com:443"
+          - "docs.docker.com:443"
+
+  - type: com.docker.sandbox/credential@1
+    name: DI AI gateway key
+    description: Your personal LiteLLM virtual key (sbx secret set litellm)
+    config:
+      service: litellm
+      phase: runtime
+      apiKey:
+        # Claude Code sends ANTHROPIC_AUTH_TOKEN as "Authorization: Bearer". Inside the sandbox
+        # it holds a placeholder. The proxy writes the real key on the way out.
+        name: ANTHROPIC_AUTH_TOKEN
+        proxyManaged: true
+        inject:
+          - domain: "${{ kit.args.gatewayHost }}"
+            header: Authorization
+            format: "Bearer %s"
+
+  # Shared agent skills, resolved from ai-skills.yml when the kit is built (see spec.dockerfile)
+  # and exposed in ~/.claude/skills. Keep this list in step with ai-skills.yml: the build
+  # fails if a path here has no SKILL.md. Optional, so a skill of the same name in your host's
+  # shared skills store takes precedence instead of failing the create.
+  - type: com.docker.sandbox/agent-skill@1
+    optional: true
+    config:
+      path: /opt/claude-kit/skills/incremental-commits
+  - type: com.docker.sandbox/agent-skill@1
+    optional: true
+    config:
+      path: /opt/claude-kit/skills/typescript-development
+
+  # Runs once, when the sandbox is created, before Claude Code first starts, and after the
+  # built-in claude agent's own install hooks (see `integrates` above). To pick up changed
+  # config, recreate the sandbox.
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        # Personal config (gitignored, local builds only). skills/ is skipped: sbx mounts the
+        # host's shared skills store read-only over ~/.claude/skills, so personal skills go in
+        # that store instead (see README).
+        - command: >-
+            if [ -d /opt/claude-kit/personal/.claude ]; then
+            tar -C /opt/claude-kit/personal/.claude --exclude=./skills -cf - . |
+            tar -C /home/agent/.claude -xf -;
+            fi
+          user: agent
+          description: Overlay personal Claude Code config
+
+  # Team conventions, added to ~/.claude/CLAUDE.md. The built-in claude agent declares both
+  # agent-context versions as optional and the runtime selects one, so this mixin does the
+  # same (a selected @1 and @2 can't compose). @2 is delivered inline so the conventions are
+  # always in context rather than read on demand.
+  - type: com.docker.sandbox/agent-context@1
+    optional: true
+    config:
+      content: &team-conventions |
+        # One Login team conventions
+
+        - You're working on GOV.UK One Login (Digital Identity) services.
+        - Keep changes small and reviewable: one logical change per commit.
+        - Write commit messages in the imperative mood and reference the work item where
+          there is one.
+        - Prefer editing existing code over adding new abstractions.
+        - When you're unsure about a team convention, ask rather than guess.
+        - Run the project's own test commands before calling work done, and name the specific
+          check that verifies the change, not "ran the tests".
+
+  - type: com.docker.sandbox/agent-context@2
+    optional: true
+    config:
+      delivery: inline
+      content: *team-conventions
