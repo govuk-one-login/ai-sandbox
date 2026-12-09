@@ -1,4 +1,6 @@
 di-kiro.zip
-di-kit/files/home/di-kit/personal/
-.idea/
 *.tar
+kiro-kit/files/home/kiro-kit/personal/
+opencode-kit/files/home/opencode-kit/personal/
+.kiro/
+.idea/
