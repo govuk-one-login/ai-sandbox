@@ -10,7 +10,8 @@ This project contains a Docker Sandbox kit. The Kiro config is at:
 You can read and write files in these directories:
 
 - `*/agents/` - Agent JSON configurations
-- `*/steering/` - Steering files
+- `*/steering/` - Always-on steering files, loaded into every session (keep these short)
+- `*/prompts/` - Agent system prompts (referenced by agent JSON) and reusable prompts; loaded only on demand
 - `*/hooks/` - Hook scripts
 
 Do NOT edit `~/.kiro/` directly — that is the runtime copy and changes there are lost when the sandbox is recreated.

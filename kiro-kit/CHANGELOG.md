@@ -5,7 +5,24 @@ All notable changes to the One Login Kits will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.2.2] - 2026-12-14
+## [0.3.0] - 2026-12-14
+
+### Added
+
+- `implementer` agent (`claude-sonnet-5.5`) that implements an approved plan with
+  minimal edits and targeted validation
+- `working-rules` steering: always-on baseline (scope, validation evidence,
+  dependency/lockfile review, no real personal data)
+- `handover` prompt for starting a fresh chat with a short summary
+
+### Changed
+
+- Agent system prompts moved from `steering/` to `prompts/`. Everything in
+  `steering/` is loaded into every session, so the planner, explainer and
+  self-improve prompts were being loaded even when unused. The identical
+  `prompts/` copies already existed; the duplicates in `steering/` are removed.
+  Existing sandboxes keep the old `~/.kiro/steering` copies until recreated
+- `self-improve` prompt now documents the `prompts/` folder
 
 ### Fixed
 

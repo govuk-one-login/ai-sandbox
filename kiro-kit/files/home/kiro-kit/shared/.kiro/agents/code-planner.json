@@ -1,7 +1,7 @@
 {
   "name": "code-planner",
   "description": "Breaks down ideas into structured implementation plans",
-  "prompt": "file://~/.kiro/steering/code-planner.md",
+  "prompt": "file://~/.kiro/prompts/code-planner.md",
   "model": "claude-opus-4.6",
   "welcomeMessage": "What would you like to plan? I'll help break it down.",
   "tools": ["fs_read", "grep", "glob", "code", "fs_write", "execute_bash"],

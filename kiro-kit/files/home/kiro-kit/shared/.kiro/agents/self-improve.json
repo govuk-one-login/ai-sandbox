@@ -1,7 +1,7 @@
 {
   "name": "self-improve",
   "description": "Reflects on feedback and improves the Kiro agent suite in the kit source",
-  "prompt": "file://~/.kiro/steering/self-improve-prompt.md",
+  "prompt": "file://~/.kiro/prompts/self-improve-prompt.md",
   "model": "claude-opus-4.6",
   "welcomeMessage": "What would you like me to reflect on or improve in the agent suite?",
   "tools": ["read", "write", "shell", "grep", "glob", "code"],

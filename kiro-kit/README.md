@@ -124,17 +124,24 @@ kiro-kit/files/home/kiro-kit/shared/.kiro/
 ├── agents/
 │   ├── code-explainer.json
 │   ├── code-planner.json
+│   ├── implementer.json
 │   ├── self-improve.json
 │   └── shakespeare-example.json
+├── prompts/                    # agent system prompts + on-demand prompts (not auto-loaded)
+│   ├── code-explainer.md
+│   ├── code-planner.md
+│   ├── handover.md
+│   ├── implementer.md
+│   └── self-improve-prompt.md
 ├── settings/
 │   ├── .kiroignore
 │   └── permissions.yaml
-└── steering/
+└── steering/                   # always-on: loaded into EVERY session, keep short
     ├── code-committer.md
-    ├── code-explainer.md
-    ├── code-planner.md
-    └── self-improve-prompt.md
+    └── working-rules.md
 ```
+
+Agent system prompts live in `prompts/`, not `steering/`. Everything in `steering/` is loaded into every session regardless of agent, so only put rules there that should always apply.
 
 ### Personal config (not committed)
 
@@ -153,8 +160,20 @@ Shared is applied first, then personal overlays on top. This uses Kiro's global 
 
 - **code-explainer** — Explains code and architecture using git history
 - **code-planner** — Creates structured implementation plans
+- **implementer** — Implements an approved plan (e.g. from `docs/plans/`) with minimal edits and targeted validation, on a cheaper model than the planner
 - **self-improve** — Reflects on feedback and improves the agent suite
 - **shakespeare-example** — Demo agent responding in Shakespearian prose
+
+### Suggested workflow
+
+Use a stronger model for thinking and a cheaper one for routine edits:
+
+1. `code-planner` scans the code, asks questions and writes a plan to `docs/plans/`
+2. Review and tighten the plan
+3. `implementer` carries out one plan task at a time, running the plan's test commands
+4. Review the diff yourself (and `review-code`) before committing
+
+When a chat gets long, run the `handover` prompt (`@handover`) to produce a short note, then start a fresh chat with that note instead of the full history.
 
 ### Switching agents in the sandbox
 
@@ -248,6 +267,10 @@ A demo agent that responds to all queries in Shakespearian prose. Useful for ver
 ### code-explainer
 
 Explains code, architecture, and how systems work. Uses git history to surface the "why" behind code decisions — tracing back to the commit that first introduced code rather than stopping at the most recent change. Includes git health metric commands for analysing repo churn, bus factor, bug hotspots, commit velocity, and firefighting patterns.
+
+### implementer
+
+Carries out an approved plan one task at a time. Reads only the plan and the files it names, follows existing patterns, changes only the listed files, stops at each commit checkpoint, and reports validation evidence. Runs on `claude-sonnet-5.5`. It does not design; if there is no plan it asks for one.
 
 ### code-planner
 

@@ -1,0 +1,9 @@
+{
+  "name": "implementer",
+  "description": "Implements an approved plan with minimal edits and targeted validation",
+  "prompt": "file://~/.kiro/prompts/implementer.md",
+  "model": "claude-sonnet-5.5",
+  "welcomeMessage": "Which plan (e.g. docs/plans/<ticket>-plan.md) and task should I implement?",
+  "tools": ["fs_read", "fs_write", "grep", "glob", "code", "shell"],
+  "allowedTools": ["fs_read", "grep", "glob", "code"]
+}
