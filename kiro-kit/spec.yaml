@@ -1,4 +1,4 @@
-schemaVersion: "1"
+schemaVersion: "2"
 kind: sandbox
 name: di-kiro
 displayName: di-kiro
@@ -7,22 +7,21 @@ description: Kiro set up for a One Login user.
 sandbox:
   image: "docker/sandbox-templates:kiro-docker"
   entrypoint:
-    run:
-      - "/bin/sh"
-      - "-c"
-      - >-
-        kiro-cli whoami 2>/dev/null ||
-        kiro-cli login --license pro
-        --identity-provider https://uk-digital-identity.awsapps.com/start/
-        --region eu-west-2
-        --use-device-flow;
-        exec kiro
+    - "/bin/sh"
+    - "-c"
+    - >-
+      kiro-cli whoami 2>/dev/null ||
+      kiro-cli login --license pro
+      --identity-provider https://uk-digital-identity.awsapps.com/start/
+      --region eu-west-2
+      --use-device-flow ;
+      exec kiro
 
 environment:
   variables:
     AWS_DOCUMENTATION_PARTITION: "aws"
 
-commands:
+setup:
   install:
     - command: pip install uv --break-system-packages
     - command: >-
@@ -42,7 +41,7 @@ commands:
       user: "1000"
       description: "Overlay personal Kiro config on top of shared"
 
-caps:
+permissions:
   network:
     allow:
       - "cognito-identity.eu-central-1.amazonaws.com:443"
@@ -74,4 +73,4 @@ caps:
       # Java dependencies
       - "repo.maven.apache.org:443"
       - "repo.danubetech.com:443"
-      - "registry.terraform.io/providers/hashicorp/aws/latest/docs:443" 
+      - "registry.terraform.io/providers/hashicorp/aws/latest/docs:443"
