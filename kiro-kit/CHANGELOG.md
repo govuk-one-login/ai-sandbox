@@ -5,6 +5,23 @@ All notable changes to the One Login Kits will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-14
+
+### Added
+
+- Preinstalled linting and validation tools in the sandbox image:
+  - `yamllint` 1.35.1 (YAML linter, via pip)
+  - `shellcheck` (shell script linter, via apt)
+  - `markdownlint-cli` 0.43.0 (Markdown linter, via npm — replaces mdl to
+    avoid a Ruby dependency)
+  - `container-structure-test` 1.19.3 (Google container image validator,
+    arch-aware binary)
+  - `trivy` 0.77.0 (vulnerability scanner, arch-aware binary)
+- `python3-venv` apt package, fixing broken `python3 -m venv` in the sandbox
+- Network allow list entries for GitHub release binary downloads
+  (`objects.githubusercontent.com`), trivy vulnerability DB (`ghcr.io`,
+  `pkg-containers.githubusercontent.com`)
+
 ## [0.3.0] - 2026-12-14
 
 ### Added

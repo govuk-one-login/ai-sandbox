@@ -40,6 +40,28 @@ commands:
         unzip -q /tmp/awscliv2.zip -d /tmp &&
         /tmp/aws/install &&
         rm -rf /tmp/awscliv2.zip /tmp/aws
+    # Linting and validation tools used by analysis and CI-mirror tasks.
+    # shellcheck: shell script linter; python3-venv: fixes broken `python3 -m venv`.
+    - command: >-
+        apt-get update &&
+        apt-get install -y --no-install-recommends shellcheck python3-venv
+    # yamllint: YAML linter (pinned, same --break-system-packages pattern as uv).
+    - command: pip install yamllint==1.35.1 --break-system-packages
+    # markdownlint-cli: Markdown linter (replaces mdl, avoids Ruby dependency).
+    - command: npm install -g markdownlint-cli@0.43.0
+    # container-structure-test: Google's container image validator (arch-aware).
+    - command: >-
+        ARCH="$(uname -m)" &&
+        case "$ARCH" in aarch64) CST_ARCH=arm64;; *) CST_ARCH=amd64;; esac &&
+        curl -fsSL "https://github.com/GoogleContainerTools/container-structure-test/releases/download/v1.19.3/container-structure-test-linux-${CST_ARCH}"
+        -o /usr/local/bin/container-structure-test &&
+        chmod +x /usr/local/bin/container-structure-test
+    # trivy: vulnerability scanner (arch-aware). Needs ghcr.io at runtime for DB.
+    - command: >-
+        ARCH="$(uname -m)" &&
+        case "$ARCH" in aarch64) TRIVY_ARCH=ARM64;; *) TRIVY_ARCH=64bit;; esac &&
+        curl -fsSL "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-${TRIVY_ARCH}.tar.gz"
+        | tar xz -C /usr/local/bin trivy
     - command: >-
         echo 'kiro-cli settings telemetry.enabled false'
         >> /etc/sandbox-persistent.sh
@@ -106,6 +128,11 @@ caps:
       - "release-assets.githubusercontent.com:443"
       - "plugins.gradle.org:443"
       - "plugins-artifacts.gradle.org:443"
+      # GitHub release binary downloads (container-structure-test, trivy)
+      - "objects.githubusercontent.com:443"
+      # Trivy vulnerability DB (downloaded at scan time from ghcr.io)
+      - "ghcr.io:443"
+      - "pkg-containers.githubusercontent.com:443"
       # Java dependencies
       - "repo.maven.apache.org:443"
       - "repo.danubetech.com:443"
