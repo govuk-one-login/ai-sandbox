@@ -1,0 +1,79 @@
+schemaVersion: "2"
+kind: sandbox
+name: di-copilot
+displayName: di-copilot
+description: GitHub Copilot CLI set up for a One Login user.
+
+# Placeholder of an `sbx secret set-custom --env COPILOT_GITHUB_TOKEN` secret
+# (see README). sbx does not put custom-secret env vars into this sandbox by
+# itself, and without COPILOT_GITHUB_TOKEN Copilot falls back to GH_TOKEN (the
+# sbx github service token), which may lack Copilot access and gives a 401.
+# The placeholder is not the token: the proxy swaps it for the real token only
+# on the hosts the secret names. The pattern only allows a placeholder shape.
+args:
+  copilot_token_placeholder:
+    # Empty by default: without it Copilot uses /login (or GH_TOKEN).
+    default: ""
+    pattern: "^(github_pat_[A-Za-z0-9]+)?$"
+    description: "Placeholder printed by `sbx secret set-custom --env COPILOT_GITHUB_TOKEN` (github_pat_...)"
+
+sandbox:
+  # The -docker variant runs a private Docker daemon inside the sandbox (as
+  # kiro-kit does), so the agent can run tests that need containers
+  # (Testcontainers, docker compose, sam local). It cannot see host containers.
+  # Pinned by digest so the Copilot CLI only changes deliberately. To update,
+  # pick a new docker/sandbox-templates:copilot-docker-* tag and replace tag + digest.
+  image: "docker/sandbox-templates:copilot-docker-0.11.0@sha256:8d40b69acf7d1f5397c8752417e2a8daec3582aa426465cb995b3b6828f61778"
+  entrypoint:
+    - "/bin/sh"
+    - "-c"
+    # --disable-client-telemetry: same intent as kiro-kit's telemetry off.
+    # --no-mouse: stops the TUI capturing mouse drags, so you can select and
+    # copy text with your terminal. Scrolling then uses PgUp/PgDn.
+    # --deny-tool: session-wide deny rules mirroring kiro-kit's
+    # managed-settings.json (deny always beats allow, even with /allow-all).
+    # An empty COPILOT_GITHUB_TOKEN is unset so Copilot falls back as normal.
+    - >-
+      [ -n "$COPILOT_GITHUB_TOKEN" ] || unset COPILOT_GITHUB_TOKEN;
+      exec copilot --disable-client-telemetry --no-mouse
+      --deny-tool='shell(env)'
+      --deny-tool='shell(printenv)'
+      --deny-tool='shell(git push)'
+      --deny-tool='shell(terraform apply)'
+      --deny-tool='shell(terraform destroy)'
+
+environment:
+  variables:
+    # Without this the CLI updates itself and ignores the pinned image version.
+    COPILOT_AUTO_UPDATE: "false"
+    COPILOT_GITHUB_TOKEN: "${{ kit.args.copilot_token_placeholder }}"
+
+permissions:
+  network:
+    allow:
+      # GitHub auth (device flow /login) and the built-in GitHub MCP server
+      - "github.com:443"
+      - "api.github.com:443"
+      # Copilot model API. Hosts differ by plan; confirm with `sbx policy log`
+      # and remove any that are not used.
+      - "api.githubcopilot.com:443"
+      - "api.individual.githubcopilot.com:443"
+      - "api.business.githubcopilot.com:443"
+      - "copilot-proxy.githubusercontent.com:443"
+      # Image pulls by the sandbox's own Docker daemon (Testcontainers etc.).
+      # Add only what the smoke test shows is needed; these let the agent pull
+      # any public Docker Hub image.
+      - "registry-1.docker.io:443"
+      - "auth.docker.io:443"
+      - "production.cloudflare.docker.com:443"
+
+setup:
+  startup:
+    # cp only overwrites shipped files, so the login and settings Copilot
+    # saves in ~/.copilot survive.
+    - command: ["/bin/sh", "-c", "mkdir -p /home/agent/.copilot && cp -r /home/agent/copilot-kit/shared/.copilot/. /home/agent/.copilot/"]
+      user: "1000"
+      description: "Copy shared Copilot config to ~/.copilot"
+    - command: ["/bin/sh", "-c", "if [ -d /home/agent/copilot-kit/personal/.copilot ]; then cp -r /home/agent/copilot-kit/personal/.copilot/. /home/agent/.copilot/; fi"]
+      user: "1000"
+      description: "Overlay personal Copilot config on top of shared"

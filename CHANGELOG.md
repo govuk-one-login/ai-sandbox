@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- [copilot-kit](./copilot-kit/CHANGELOG.md): GitHub Copilot CLI sandbox with
+  shared instructions and custom agents.
 - [opencode-kit](./opencode-kit/CHANGELOG.md): opencode sandbox for an
   OpenAI-compatible endpoint, including a local llama.cpp.
 - `tests/e2e/opencode-kit.sh`: end-to-end test that builds a real sandbox from
