@@ -160,7 +160,7 @@ Shared is applied first, then personal overlays on top. This uses Kiro's global 
 
 - **code-explainer** — Explains code and architecture using git history
 - **code-planner** — Creates structured implementation plans
-- **implementer** — Implements an approved plan (e.g. from `docs/plans/`) with minimal edits and targeted validation, on a cheaper model than the planner
+- **implementer** — Implements an approved plan (e.g. from `docs/plans/`) with minimal edits and targeted validation, on a cheaper model (`claude-sonnet-5.5`) than the planner (`claude-opus-5.5`)
 - **self-improve** — Reflects on feedback and improves the agent suite
 - **shakespeare-example** — Demo agent responding in Shakespearian prose
 

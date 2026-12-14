@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `prompts/` copies already existed; the duplicates in `steering/` are removed.
   Existing sandboxes keep the old `~/.kiro/steering` copies until recreated
 - `self-improve` prompt now documents the `prompts/` folder
+- `code-planner`, `code-explainer` and `self-improve` now use `claude-opus-5.5`
+  (2.0x credits) instead of `claude-opus-4.6` (2.2x)
 
 ### Fixed
 
