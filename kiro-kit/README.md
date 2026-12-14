@@ -144,8 +144,8 @@ Personal config lives in `kiro-kit/files/home/kiro-kit/personal/.kiro/` and over
 
 1. The kit's `files/home/` mechanism delivers `kiro-kit/shared/` and `kiro-kit/personal/` (if it exists) to `/home/agent/kiro-kit/` in the container
 2. A startup command copies `/home/agent/kiro-kit/shared/.kiro/` into `~/.kiro/`
-3. A startup command installs the shared agent skills (see [Agent skills](#agent-skills)) into `~/.kiro/skills/` from [govuk-one-login/agent-skills](https://github.com/govuk-one-login/agent-skills)
-4. A final startup command copies `/home/agent/kiro-kit/personal/.kiro/` over `~/.kiro/`
+3. Startup commands copy `/home/agent/kiro-kit/personal/.kiro/` over `~/.kiro/` and append the personal `.aws/config` (see above)
+4. A final startup command installs the shared agent skills (see [Agent skills](#agent-skills)) into `~/.kiro/skills/` from [govuk-one-login/agent-skills](https://github.com/govuk-one-login/agent-skills). This runs last because it needs GitHub access; if it fails it must not block the personal config
 
 Shared is applied first, then personal overlays on top. This uses Kiro's global steering — config in `~/.kiro/` applies to all workspaces in the sandbox.
 
