@@ -1,0 +1,15 @@
+# Shared agent skills for Claude Code sandboxes built with claude-kit.
+#
+# Installed once, when the sandbox is created, by Agent Manager (see the
+# lifecycle install hooks in spec.yaml) from the govuk-one-login/agent-skills
+# discovery document. Skills are pulled from their source repositories. They
+# are NOT committed to this kit.
+#
+# Add or remove skills here. The full list of available skills is in
+# https://github.com/govuk-one-login/agent-skills.
+
+tools: claude-code
+scope: system
+skills:
+  - incremental-commits
+  - typescript-development
